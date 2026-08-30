@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.check-patterns.local
+model/
+models/
+downloads/
+logs/
+*.log
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf

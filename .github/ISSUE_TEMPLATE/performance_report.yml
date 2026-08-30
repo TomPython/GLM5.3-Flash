@@ -1,0 +1,56 @@
+name: Performance report
+description: Submit a comparable RTX 40-series performance result
+title: "[Performance] "
+body:
+  - type: markdown
+    attributes:
+      value: Sanitize logs. Do not include credentials, private IPs, hostnames, or private paths.
+  - type: textarea
+    id: hardware
+    attributes:
+      label: CPU, GPU, NUMA, and memory
+      description: Include CPU model/core count, NUMA nodes, GPU model/count/VRAM, RAM channels and speed.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Software and model versions
+      description: OS, driver, Python, KTransformers, SGLang-KT, KT Kernel, Torch, Triton, and model revision.
+    validations:
+      required: true
+  - type: textarea
+    id: launch
+    attributes:
+      label: Complete launch command and effective ServerArgs
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: cpuinfer
+    attributes:
+      label: kt-cpuinfer, TP size, and total workers
+      placeholder: C60, TP2, approximately 120 workers
+    validations:
+      required: true
+  - type: textarea
+    id: workload
+    attributes:
+      label: Workload and repeated measurements
+      description: Include prompt/completion tokens, warmup, at least three runs, E2E and server-side tok/s.
+    validations:
+      required: true
+  - type: input
+    id: longest
+    attributes:
+      label: Longest successful completion
+      description: Report completion-token count and whether any stall or timeout occurred.
+    validations:
+      required: true
+  - type: textarea
+    id: resources
+    attributes:
+      label: CPU/GPU/RAM utilization and anomalies
+      description: Include GPU utilization, VRAM, host RAM, OOM/Xid, and sanitized stall timeline.
+    validations:
+      required: true

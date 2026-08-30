@@ -1,0 +1,43 @@
+name: Reproduction or bug report
+description: Report an RTX 40-series reproduction result or failure
+title: "[Result] "
+labels:
+  - reproduction
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private IPs, internal hostnames, or private paths.
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU inventory
+      description: Models, count, VRAM, and compute capability
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: CPU, NUMA, and RAM
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Software and model versions
+      description: OS, driver, Python, package versions, and model revision
+    validations:
+      required: true
+  - type: textarea
+    id: launch
+    attributes:
+      label: Launch arguments
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Repeated results or failure
+      description: Include token counts, three runs when possible, and sanitized logs
+    validations:
+      required: true
