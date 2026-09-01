@@ -44,7 +44,7 @@ def main() -> int:
     actual_template_sha = sha256(args.template_file)
 
     checks = {
-        "model_revision": MODEL_REVISION,
+        "expected_model_revision": MODEL_REVISION,
         "model_type": config.get("model_type"),
         "index_shards": len(shards),
         "missing_shards": missing,

@@ -6,8 +6,9 @@
 混合推理指南。本仓库现在维护两条经过双 RTX 4090 实机验证的路线。
 
 > [!IMPORTANT]
-> 这不是“把 50 系专用 kernel 强行放宽到 40 系”的补丁。本项目使用 KTransformers
-> 已发布的 SM89 路径，并直接读取官方 FP8 权重。
+> 两种方案都不是“把 50 系专用 kernel 强行放宽到 40 系”的补丁。方案 A 使用
+> KTransformers 已发布的 SM89 路径；方案 B 使用 Lsglang v1.4.15 上游声明的 SM80+
+> 路径。两者都直接读取官方 FP8 权重，不修改 capability guard。
 
 ## 方案选择
 

@@ -90,6 +90,10 @@ Dockerfile 固定 base manifest 与 wheel checksum，使用 `--no-deps --force-r
 - 容器内 `lsglang==1.4.15` 和 `lk_moe` 版本可读取；
 - Compose 配置可以完整展开。
 
+模型检查是快速结构门禁，不会重新读取约 306 GiB 权重计算全量 SHA256，也不能仅凭这些
+结构字段反推出下载 revision；revision 固定依赖仓库根目录的 pinned download command 和
+Hugging Face 下载记录。
+
 ## 启动 Agent API
 
 ```bash
