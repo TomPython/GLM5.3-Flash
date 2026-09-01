@@ -1,6 +1,8 @@
 # Contributing
 
-欢迎提交 RTX 40 系列的复现结果、修复和文档改进。
+欢迎提交 RTX 40 系列的复现结果、修复和文档改进。请注明结果属于方案 A
+（KTransformers + SGLang-KT）还是方案 B（Lsglang v1.4.15 + `lk_moe`）；不要跨 runtime
+直接计算加速比。
 
 ## 结果提交要求
 

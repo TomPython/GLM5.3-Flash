@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "glm53-local/GLM-5.3-Flash",
+  "small_model": "glm53-local/GLM-5.3-Flash",
+  "provider": {
+    "glm53-local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "GLM-5.3-Flash 32K Agent",
+      "options": {
+        "baseURL": "http://127.0.0.1:30000/v1"
+      },
+      "models": {
+        "GLM-5.3-Flash": {
+          "name": "GLM-5.3-Flash Solution B",
+          "limit": {
+            "context": 28600,
+            "output": 4096
+          }
+        }
+      }
+    }
+  }
+}

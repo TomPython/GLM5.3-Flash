@@ -1,4 +1,7 @@
-# 故障排查
+# 方案 A：故障排查
+
+本文只描述 KTransformers + SGLang-KT。Lsglang v1.4.15 方案 B 的热环境、tool parser 与
+Docker 排查见[方案 B 故障排查](../solution-b-lsglang/docs/TROUBLESHOOTING.md)。
 
 ## 安装阶段
 

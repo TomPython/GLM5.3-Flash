@@ -1,7 +1,7 @@
 # Security Policy
 
 This repository contains launch scripts and documentation, not a hardened public inference
-gateway. The default server bind address is `127.0.0.1` for that reason.
+gateway. Both solution A and solution B bind to `127.0.0.1` by default for that reason.
 
 Do not report leaked credentials in a public issue. Revoke them first, remove them from Git
 history, and contact the repository owner through a private GitHub channel.

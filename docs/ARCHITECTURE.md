@@ -1,4 +1,7 @@
-# 混合推理结构与参数解释
+# 方案 A：混合推理结构与参数解释
+
+本文只描述 KTransformers + SGLang-KT 的方案 A。`lk_moe` / Lsglang v1.4.15 的方案 B
+使用不同的 CPU MoE 实现与服务参数，见[方案 B 指南](../solution-b-lsglang/README.md)。
 
 ## 数据路径
 

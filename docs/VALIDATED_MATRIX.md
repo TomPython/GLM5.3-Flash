@@ -1,4 +1,7 @@
-# 验证矩阵与性能边界
+# 方案 A：验证矩阵与性能边界
+
+本文只描述 KTransformers + SGLang-KT 路线。方案 B 的独立矩阵见
+[Lsglang v1.4.15 验证矩阵](../solution-b-lsglang/docs/VALIDATED_MATRIX.md)。
 
 ## 已验证环境
 

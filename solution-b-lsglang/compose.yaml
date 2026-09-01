@@ -1,0 +1,192 @@
+name: glm53-solution-b
+
+x-runtime: &runtime
+  image: ${GLM53B_IMAGE:?set GLM53B_IMAGE}
+  pull_policy: never
+  restart: "no"
+  privileged: false
+  network_mode: host
+  ipc: host
+  cap_add:
+    - SYS_NICE
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 120s
+  environment: &runtime-environment
+    CUDA_DEVICE_ORDER: PCI_BUS_ID
+    CUDA_VISIBLE_DEVICES: "0,1"
+    SGLANG_DSV4_INDEXER_FP32: "1"
+    SGLANG_OPT_FP8_WO_A_GEMM: "0"
+    SGLANG_OPT_USE_TOPK_V2: "0"
+    SGLANG_OPT_USE_TILELANG_INDEXER: "0"
+    SGLANG_OPT_USE_TILELANG_MHC_PRE: "0"
+    SGLANG_OPT_USE_TILELANG_MHC_POST: "0"
+    SGLANG_OPT_FUSE_MHC_POST_PRE: "1"
+    SGLANG_OPT_DEEPGEMM_HC_PRENORM: "0"
+    SGLANG_FP8_PAGED_MQA_LOGITS_TORCH: "1"
+    LVLLM_MOE_NUMA_ENABLED: "1"
+    LVLLM_ENABLE_NUMA_INTERLEAVE: "1"
+    LVLLM_GPU_PREFETCH_WINDOW: "1"
+    LVLLM_GPU_PREFILL_MIN_BATCH_SIZE: "1024"
+    LK_THREAD_BINDING: CPU_CORE
+    LK_THREADS: "48"
+    OMP_NUM_THREADS: "1"
+    TILELANG_CACHE_DIR: /glm53-cache/tilelang
+    TORCH_EXTENSIONS_DIR: /glm53-cache/torch
+    FLASHINFER_WORKSPACE_BASE: /glm53-cache/flashinfer
+    SGLANG_CACHE_DIR: /glm53-cache/sglang
+    HF_HOME: /glm53-cache/hf
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+  volumes: &runtime-volumes
+    - type: bind
+      source: ${GLM53B_MODEL_DIR:?set GLM53B_MODEL_DIR}
+      target: /model
+      read_only: true
+    - type: bind
+      source: ${GLM53B_TEMPLATE_FILE:?set GLM53B_TEMPLATE_FILE}
+      target: /templates/chat_template.jinja
+      read_only: true
+    - type: bind
+      source: ${GLM53B_CACHE_ROOT:?set GLM53B_CACHE_ROOT}/tilelang
+      target: /glm53-cache/tilelang
+    - type: bind
+      source: ${GLM53B_CACHE_ROOT:?set GLM53B_CACHE_ROOT}/torch
+      target: /glm53-cache/torch
+    - type: bind
+      source: ${GLM53B_CACHE_ROOT:?set GLM53B_CACHE_ROOT}/flashinfer
+      target: /glm53-cache/flashinfer
+    - type: bind
+      source: ${GLM53B_CACHE_ROOT:?set GLM53B_CACHE_ROOT}/sglang
+      target: /glm53-cache/sglang
+    - type: bind
+      source: ${GLM53B_CACHE_ROOT:?set GLM53B_CACHE_ROOT}/hf
+      target: /glm53-cache/hf
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            device_ids: ["0", "1"]
+            capabilities: [gpu]
+
+services:
+  agent-api:
+    <<: *runtime
+    container_name: glm53-solution-b-agent
+    labels:
+      io.glm53.solution: "B"
+      io.glm53.profile: agent-api
+      io.glm53.model.revision: "04c4e9e95c5da8862dced7e5056455116f83a7e0"
+      io.glm53.template.sha256: "172dc74a35e1752df75ecfb2b2cf9326d2852bb1379868ebeec9571654489679"
+    entrypoint: ["${GLM53B_RUNTIME_PYTHON:-/root/miniconda3/bin/python}"]
+    command:
+      - -m
+      - sglang.launch_server
+      - --model
+      - /model
+      - --served-model-name
+      - GLM-5.3-Flash
+      - --host
+      - 127.0.0.1
+      - --port
+      - "${GLM53B_AGENT_PORT:-30000}"
+      - --trust-remote-code
+      - --tensor-parallel-size
+      - "2"
+      - --context-length
+      - "32768"
+      - --max-running-requests
+      - "1"
+      - --chunked-prefill-size
+      - "4096"
+      - --max-total-tokens
+      - "36000"
+      - --mem-fraction-static
+      - "0.85"
+      - --moe-runner-backend
+      - flashinfer_cutlass
+      - --linear-attn-backend
+      - triton
+      - --kv-cache-dtype
+      - bfloat16
+      - --dsa-prefill-backend
+      - tilelang
+      - --dsa-decode-backend
+      - tilelang
+      - --cuda-graph-backend-prefill
+      - disabled
+      - --disable-shared-experts-fusion
+      - --reasoning-parser
+      - glm45
+      - --tool-call-parser
+      - glm47
+      - --chat-template
+      - /templates/chat_template.jinja
+      - --default-chat-template-kwargs
+      - '{"enable_thinking":false}'
+    healthcheck:
+      test: ["CMD", "${GLM53B_RUNTIME_PYTHON:-/root/miniconda3/bin/python}", "-c", "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:${GLM53B_AGENT_PORT:-30000}/health', timeout=15); raise SystemExit(0 if r.status == 200 else 1)"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 900s
+
+  chat-api:
+    <<: *runtime
+    container_name: glm53-solution-b-chat
+    labels:
+      io.glm53.solution: "B"
+      io.glm53.profile: chat-api
+      io.glm53.model.revision: "04c4e9e95c5da8862dced7e5056455116f83a7e0"
+      io.glm53.template.sha256: "172dc74a35e1752df75ecfb2b2cf9326d2852bb1379868ebeec9571654489679"
+    entrypoint: ["${GLM53B_RUNTIME_PYTHON:-/root/miniconda3/bin/python}"]
+    command:
+      - -m
+      - sglang.launch_server
+      - --model
+      - /model
+      - --served-model-name
+      - GLM-5.3-Flash
+      - --host
+      - 127.0.0.1
+      - --port
+      - "${GLM53B_CHAT_PORT:-30001}"
+      - --trust-remote-code
+      - --tensor-parallel-size
+      - "2"
+      - --context-length
+      - "32768"
+      - --max-running-requests
+      - "1"
+      - --chunked-prefill-size
+      - "4096"
+      - --max-total-tokens
+      - "36000"
+      - --mem-fraction-static
+      - "0.85"
+      - --moe-runner-backend
+      - flashinfer_cutlass
+      - --linear-attn-backend
+      - triton
+      - --kv-cache-dtype
+      - bfloat16
+      - --dsa-prefill-backend
+      - tilelang
+      - --dsa-decode-backend
+      - tilelang
+      - --cuda-graph-backend-prefill
+      - disabled
+      - --disable-shared-experts-fusion
+      - --reasoning-parser
+      - glm45
+      - --chat-template
+      - /templates/chat_template.jinja
+      - --default-chat-template-kwargs
+      - '{"enable_thinking":false}'
+    healthcheck:
+      test: ["CMD", "${GLM53B_RUNTIME_PYTHON:-/root/miniconda3/bin/python}", "-c", "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:${GLM53B_CHAT_PORT:-30001}/health', timeout=15); raise SystemExit(0 if r.status == 200 else 1)"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 900s

@@ -1,15 +1,26 @@
-# GLM-5.3-Flash on RTX 40 Series
+# GLM-5.3-Flash CPU–GPU 混合推理方案
 
 [English summary](#english-summary) | 中文指南
 
-在 NVIDIA RTX 40 系列（SM89）上使用 KTransformers + SGLang-KT 运行官方
-GLM-5.3-Flash FP8 权重的 CPU–GPU 混合推理指南。
+在 NVIDIA RTX 40 系列（SM89）上运行官方 GLM-5.3-Flash FP8 权重的 CPU–GPU
+混合推理指南。本仓库现在维护两条经过双 RTX 4090 实机验证的路线。
 
 > [!IMPORTANT]
 > 这不是“把 50 系专用 kernel 强行放宽到 40 系”的补丁。本项目使用 KTransformers
 > 已发布的 SM89 路径，并直接读取官方 FP8 权重。
 
-## 当前状态
+## 方案选择
+
+| 方案 | Runtime | 已测 regular decode | 适合场景 | 入口 |
+| --- | --- | ---: | --- | --- |
+| **方案 A** | KTransformers + SGLang-KT | `5.31–5.44 tok/s` | 最小 Python/venv 复现、KTransformers 路线研究 | 本页下方与根目录 `scripts/` |
+| **方案 B** | `guqiong96/Lsglang` `lsglang-v1.4.15` + `lk_moe` | 强制风冷下 median `12.6756 tok/s` | Docker 服务、OpenAI-compatible Agent API、中文对话/酒馆 API | [方案 B 指南](solution-b-lsglang/README.md) |
+
+两组数字来自同一台双 RTX 4090 主机，但 runtime、context 和验证协议不同；表格用于路线
+导航，不是严格的同口径性能排名。方案 B 还存在已公开记录的热环境/气流敏感性，部署前
+必须阅读其验证边界。
+
+## 方案 A 当前状态
 
 - 已实机验证：`2 × RTX 4090`、TP2、8K context、单并发、regular text；
 - 已验证版本：`ktransformers 0.7.0.post3`、`sglang-kt 0.7.0.post3`、
@@ -31,7 +42,7 @@ GLM-5.3-Flash 约 321B 参数，官方 FP8 权重约 306 GiB。KTransformers 把
 官方建议至少预留 350 GB 可用系统内存；已测双 4090/8K 配置运行时使用约 322 GB 主机
 内存，以及约 12.0/11.4 GiB 显存。
 
-## 快速开始
+## 方案 A 快速开始
 
 要求：Linux x86_64、NVIDIA 驱动、Python 3.11+、至少 350 GB 可用 RAM，以及足够存放
 约 306 GiB 权重的磁盘空间。
@@ -61,7 +72,27 @@ RAM/VRAM 和最终 ready 日志。另开终端执行：
 
 服务默认仅监听 `127.0.0.1:30000`。不要在没有鉴权和反向代理的情况下把端口暴露到公网。
 
-## 已测启动参数
+## 方案 B 快速开始
+
+方案 B 固定上游 base image digest、`lsglang-v1.4.15` wheel SHA256、模型 revision 与外部
+官方 chat template SHA256，并提供两个互斥 profile：
+
+- `agent`：启用 `glm47` tool-call parser，面向 OpenCode 等 Agent 客户端；
+- `chat`：关闭 tool parser，面向 ChatWise、中文对话与酒馆应用。
+
+```bash
+cd solution-b-lsglang
+cp .env.example .env
+# 编辑 GLM53B_MODEL_DIR、GLM53B_TEMPLATE_FILE、GLM53B_CACHE_ROOT，并完成热环境检查
+./scripts/download_chat_template.sh
+./scripts/servicectl.sh build
+./scripts/servicectl.sh agent start
+```
+
+完整前置条件、固定参数、客户端样例、性能边界和故障取证见
+[方案 B 指南](solution-b-lsglang/README.md)。
+
+## 方案 A 已测启动参数
 
 ```text
 tp_size=2
@@ -93,6 +124,7 @@ C60 配置上完成 512-token 复验，因此不要把“8K context 已启动”
 - [验证矩阵与性能边界](docs/VALIDATED_MATRIX.md)
 - [混合推理结构与参数解释](docs/ARCHITECTURE.md)
 - [故障排查](docs/TROUBLESHOOTING.md)
+- [方案 B：Lsglang v1.4.15 服务包](solution-b-lsglang/README.md)
 - [贡献指南](CONTRIBUTING.md)
 
 提交或发 issue 前可以运行本地自检：
@@ -109,13 +141,15 @@ C60 配置上完成 512-token 复验，因此不要把“8K context 已启动”
 
 ## English summary
 
-This repository documents a validated CPU–GPU heterogeneous inference path for the official
-GLM-5.3-Flash FP8 checkpoint on two RTX 4090 GPUs. It uses the released KTransformers SM89
-backend; it is not a compatibility patch for an SM120-only runtime.
+This repository documents two validated CPU–GPU heterogeneous inference paths for the official
+GLM-5.3-Flash FP8 checkpoint on two RTX 4090 GPUs. Solution A uses the released KTransformers
+SM89 backend. [Solution B](solution-b-lsglang/README.md) packages guqiong96/Lsglang v1.4.15 as
+two mutually exclusive Docker services: an Agent/tool-calling API and a Chinese chat API.
 
-The validated scope is TP2, 8K context, one concurrent regular-text request, and no speculative
-decoding. The model needs roughly 350 GB of available system RAM. Other RTX 40-series cards are
-supported by the upstream SM89 path but have not yet been validated by this project.
+Both solutions directly read the pinned official model revision. The model needs roughly 350 GB
+of available system RAM. Solution A is validated at TP2/8K. Solution B is configured at TP2/32K,
+one running request and regular decoding; forced airflow was required for its stable 512-token
+soak on the tested host. Other RTX 40-series cards have not been validated by this project.
 
 ## License
 
