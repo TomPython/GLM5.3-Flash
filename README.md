@@ -1,4 +1,4 @@
-# GLM-5.3-Flash CPU–GPU 混合推理方案
+# GLM-5.3-Flash CPU–GPU 4090x2 混合推理方案
 
 [English summary](#english-summary) | 中文指南
 
